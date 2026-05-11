@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeVR — Immersive Workplace Safety Training</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg-0: #04060c;
+  --bg-1: #080d1a;
+  --bg-2: #0c1326;
+  --bg-3: #111b36;
+  --bg-4: #162040;
+  --cyan: #00e5ff;
+  --cyan-dim: #00889a;
+  --cyan-glow: rgba(0,229,255,.12);
+  --orange: #ff6d2e;
+  --green: #2eff8a;
+  --yellow: #ffd23f;
+  --red: #ff3d5a;
+  --txt: #e2e8f4;
+  --txt2: #8899b4;
+  --txt3: #4a5a74;
+  --border: rgba(0,229,255,.07);
+  --radius: 14px;
+  --ff-d: 'Instrument Serif', serif;
+  --ff-b: 'Space Grotesk', sans-serif;
+  --ff-m: 'JetBrains Mono', monospace;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--ff-b);
+  background: var(--bg-0);
+  color: var(--txt);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* noise */
+body::after {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:99999;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity:.028;
+}
+
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:var(--bg-0); }
+::-webkit-scrollbar-thumb { background:var(--cyan-dim); border-radius:3px; }
+
+/* =========== SIDEBAR =========== */
+.sidebar {
+  position:fixed; left:0; top:0; bottom:0; width:260px;
+  background: var(--bg-1);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column;
+  z-index:200;
+  transition: transform .35s ease;
+}
+
+.sidebar-brand {
+  padding:1.5rem 1.25rem 1rem;
+  display:flex; align-items:center; gap:.6rem;
+  border-bottom:1px solid var(--border);
+}
+
+.sidebar-brand .icon-box {
+  width:34px; height:34px; border-radius:8px;
+  background: linear-gradient(135deg, var(--cyan), var(--cyan-dim));
+  display:flex; align-items:center; justify-content:center;
+  font-size:.95rem; color:var(--bg-0); font-weight:700;
+}
+
+.sidebar-brand .brand-text {
+  font-family:var(--ff-d); font-size:1.25rem; color:var(--txt);
+}
+
+.sidebar-brand .brand-tag {
+  font-family:var(--ff-m); font-size:.55rem; color:var(--cyan);
+  letter-spacing:.12em; text-transform:uppercase;
+  background:var(--cyan-glow); border:1px solid rgba(0,229,255,.12);
+  padding:.15rem .45rem; border-radius:4px; margin-left:auto;
+}
+
+.sidebar-nav { flex:1; padding:1rem .75rem; overflow-y:auto; }
+
+.nav-section-label {
+  font-family:var(--ff-m); font-size:.6rem; color:var(--txt3);
+  text-transform:uppercase; letter-spacing:.14em;
+  padding:.6rem .6rem .3rem;
+}
+
+.nav-item {
+  display:flex; align-items:center; gap:.65rem;
+  padding:.6rem .75rem; border-radius:8px;
+  color:var(--txt2); cursor:pointer; font-size:.88rem; font-weight:500;
+  transition: all .2s ease; margin-bottom:2px; user-select:none;
+  border:1px solid transparent;
+}
+
+.nav-item:hover {
+  background: rgba(0,229,255,.04);
+  color:var(--txt);
+}
+
+.nav-item.active {
+  background: rgba(0,229,255,.07);
+  color:var(--cyan);
+  border-color: rgba(0,229,255,.1);
+}
+
+.nav-item .ni-icon {
+  width:20px; text-align:center; font-size:1rem; flex-shrink:0;
+}
+
+.nav-item .ni-badge {
+  margin-left:auto;
+  font-family:var(--ff-m); font-size:.6rem;
+  background:var(--cyan-glow); color:var(--cyan);
+  padding:.1rem .45rem; border-radius:4px;
+}
+
+.sidebar-footer {
+  padding:1rem 1.25rem;
+  border-top:1px solid var(--border);
+  display:flex; align-items:center; gap:.65rem;
+}
+
+.avatar {
+  width:34px; height:34px; border-radius:50%;
+  background:linear-gradient(135deg, #1a3a5c, #0d2040);
+  border:1.5px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-size:.8rem; color:var(--cyan); font-weight:600;
+}
+
+.user-info .u-name { font-size:.85rem; font-weight:600; }
+.user-info .u-role { font-size:.7rem; color:var(--txt3); }
+
+/* =========== MAIN CONTENT =========== */
+.main {
+  margin-left:260px;
+  min-height:100vh;
+}
+
+.topbar {
+  position:sticky; top:0; z-index:100;
+  background: rgba(4,6,12,.82);
+  backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--border);
+  padding:0 2rem;
+  height:56px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+
+.topbar-left { display:flex; align-items:center; gap:1rem; }
+
+.burger {
+  display:none; background:none; border:none; color:var(--txt2);
+  font-size:1.3rem; cursor:pointer; padding:.25rem;
+}
+
+.breadcrumb {
+  font-family:var(--ff-m); font-size:.72rem; color:var(--txt3);
+  letter-spacing:.06em;
+}
+
+.breadcrumb span { color:var(--cyan); }
+
+.topbar-right { display:flex; align-items:center; gap:.75rem; }
+
+.search-box {
+  display:flex; align-items:center; gap:.5rem;
+  background:var(--bg-2); border:1px solid var(--border);
+  border-radius:8px; padding:.4rem .75rem; width:220px;
+}
+
+.search-box input {
+  background:none; border:none; outline:none;
+  color:var(--txt); font-family:var(--ff-b); font-size:.8rem;
+  width:100%;
+}
+
+.search-box input::placeholder { color:var(--txt3); }
+
+.search-box .s-icon { color:var(--txt3); font-size:.85rem; }
+
+.icon-btn {
+  width:34px; height:34px; border-radius:8px;
+  background:var(--bg-2); border:1px solid var(--border);
+  color:var(--txt2); display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:.95rem; transition:all .2s; position:relative;
+}
+
+.icon-btn:hover { border-color:rgba(0,229,255,.15); color:var(--cyan); }
+
+.icon-btn .notif-dot {
+  position:absolute; top:5px; right:5px;
+  width:7px; height:7px; border-radius:50%;
+  background:var(--red); border:1.5px solid var(--bg-0);
+}
+
+/* =========== PAGE CONTAINER =========== */
+.page { display:none; padding:2rem; animation:fadeIn .3s ease; }
+.page.active { display:block; }
+
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.page-header { margin-bottom:2rem; }
+
+.ph-eyebrow {
+  font-family:var(--ff-m); font-size:.68rem; color:var(--cyan);
+  letter-spacing:.12em; text-transform:uppercase;
+  display:flex; align-items:center; gap:.6rem; margin-bottom:.5rem;
+}
+
+.ph-eyebrow::after {
+  content:''; flex:1; max-width:80px; height:1px;
+  background:linear-gradient(to right, var(--cyan), transparent);
+}
+
+.page-title {
+  font-family:var(--ff-d); font-size:clamp(1.8rem,3vw,2.6rem);
+  font-weight:400; line-height:1.15; margin-bottom:.5rem;
+}
+
+.page-desc { color:var(--txt2); font-size:.95rem; max-width:560px; }
+
+/* =========== CARDS =========== */
+.card {
+  background:var(--bg-2);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  transition:all .3s ease;
+}
+
+.card:hover {
+  border-color:rgba(0,229,255,.12);
+}
+
+.card-header {
+  padding:1.25rem 1.5rem;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+
+.card-title {
+  font-size:.95rem; font-weight:600;
+  display:flex; align-items:center; gap:.5rem;
+}
+
+.card-body { padding:1.5rem; }
+
+/* =========== STATS ROW =========== */
+.stats-row {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:1rem; margin-bottom:1.5rem;
+}
+
+.stat-card {
+  background:var(--bg-2); border:1px solid var(--border);
+  border-radius:var(--radius); padding:1.25rem 1.5rem;
+  position:relative; overflow:hidden;
+}
+
+.stat-card::before {
+  content:''; position:absolute; top:0; left:0; right:0;
+  height:2px; opacity:.6;
+}
+
+.stat-card.sc-cyan::before { background:var(--cyan); }
+.stat-card.sc-green::before { background:var(--green); }
+.stat-card.sc-orange::before { background:var(--orange); }
+.stat-card.sc-yellow::before { background:var(--yellow); }
+
+.stat-label {
+  font-family:var(--ff-m); font-size:.62rem;
+  color:var(--txt3); text-transform:uppercase;
+  letter-spacing:.1em; margin-bottom:.4rem;
+}
+
+.stat-value {
+  font-family:var(--ff-m); font-size:1.8rem; font-weight:500;
+}
+
+.stat-value.v-cyan { color:var(--cyan); }
+.stat-value.v-green { color:var(--green); }
+.stat-value.v-orange { color:var(--orange); }
+.stat-value.v-yellow { color:var(--yellow); }
+
+.stat-sub { font-size:.78rem; color:var(--txt2); margin-top:.2rem; }
+
+/* =========== GRID LAYOUTS =========== */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; }
+.grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:1.25rem; }
+.grid-23 { display:grid; grid-template-columns:2fr 1fr; gap:1.25rem; }
+.grid-32 { display:grid; grid-template-columns:3fr 2fr; gap:1.25rem; }
+
+/* =========== DASHBOARD PAGE =========== */
+.chart-area {
+  height:200px; display:flex; align-items:flex-end;
+  gap:6px; padding:.5rem 0;
+}
+
+.chart-bar {
+  flex:1; border-radius:4px 4px 0 0;
+  background: linear-gradient(to top, var(--cyan-dim), var(--cyan));
+  position:relative; cursor:pointer;
+  transition:all .2s ease; min-width:0;
+}
+
+.chart-bar:hover { filter:brightness(1.3); }
+
+.chart-bar .bar-tip {
+  position:absolute; top:-28px; left:50%; transform:translateX(-50%);
+  background:var(--bg-4); color:var(--cyan);
+  font-family:var(--ff-m); font-size:.6rem;
+  padding:.2rem .4rem; border-radius:4px;
+  white-space:nowrap; opacity:0; pointer-events:none;
+  transition:opacity .2s;
+}
+
+.chart-bar:hover .bar-tip { opacity:1; }
+
+.chart-labels {
+  display:flex; justify-content:space-between;
+  padding-top:.4rem;
+}
+
+.chart-labels span {
+  font-family:var(--ff-m); font-size:.55rem; color:var(--txt3);
+}
+
+/* Donut chart */
+.donut-wrap {
+  display:flex; align-items:center; gap:1.5rem;
+  padding:.5rem 0;
+}
+
+.donut-svg { width:140px; height:140px; flex-shrink:0; }
+
+.donut-legend { display:flex; flex-direction:column; gap:.6rem; }
+
+.legend-item {
+  display:flex; align-items:center; gap:.5rem; font-size:.82rem;
+}
+
+.legend-dot {
+  width:10px; height:10px; border-radius:3px; flex-shrink:0;
+}
+
+/* =========== SCENARIOS PAGE =========== */
+.scenario-grid {
+  display:grid; grid-template-columns:repeat(auto-fill, minmax(300px,1fr));
+  gap:1.25rem;
+}
+
+.scenario-card {
+  background:var(--bg-2); border:1px solid var(--border);
+  border-radius:var(--radius); overflow:hidden;
+  cursor:pointer; transition:all .3s ease;
+}
+
+.scenario-card:hover {
+  border-color:rgba(0,229,255,.18);
+  transform:translateY(-3px);
+  box-shadow:0 12px 40px rgba(0,0,0,.3);
+}
+
+.sc-visual {
+  aspect-ratio:16/9; position:relative; overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+}
+
+.sc-visual .sc-bg {
+  position:absolute; inset:0;
+  background-size:cover; background-position:center;
+}
+
+.sc-visual .sc-overlay {
+  position:absolute; inset:0;
+  background: linear-gradient(to top, var(--bg-2) 0%, transparent 60%);
+}
+
+.sc-visual .sc-icon {
+  position:relative; z-index:2; font-size:3rem;
+  filter: drop-shadow(0 4px 20px rgba(0,0,0,.4));
+}
+
+.sc-visual .sc-risk {
+  position:absolute; top:.75rem; right:.75rem; z-index:2;
+  font-family:var(--ff-m); font-size:.58rem; font-weight:500;
+  padding:.2rem .55rem; border-radius:4px;
+  text-transform:uppercase; letter-spacing:.08em;
+}
+
+.sc-visual .sc-risk.r-high { background:rgba(255,61,90,.2); color:var(--red); }
+.sc-visual .sc-risk.r-crit { background:rgba(255,109,46,.2); color:var(--orange); }
+.sc-visual .sc-risk.r-med { background:rgba(255,210,63,.2); color:var(--yellow); }
+
+.sc-content { padding:1.25rem; }
+
+.sc-content .sc-name {
+  font-size:1.05rem; font-weight:600; margin-bottom:.35rem;
+}
+
+.sc-content .sc-desc {
+  font-size:.84rem; color:var(--txt2); line-height:1.55; margin-bottom:.75rem;
+}
+
+.sc-meta {
+  display:flex; gap:.75rem;
+}
+
+.sc-meta-item {
+  font-family:var(--ff-m); font-size:.62rem; color:var(--txt3);
+  display:flex; align-items:center; gap:.3rem;
+}
+
+.btn {
+  display:inline-flex; align-items:center; gap:.5rem;
+  padding:.55rem 1.2rem; border-radius:8px;
+  font-family:var(--ff-b); font-size:.82rem; font-weight:600;
+  border:none; cursor:pointer; transition:all .25s ease;
+  text-decoration:none;
+}
+
+.btn-primary {
+  background:linear-gradient(135deg, var(--cyan), var(--cyan-dim));
+  color:var(--bg-0);
+}
+
+.btn-primary:hover { box-shadow:0 6px 25px rgba(0,229,255,.25); transform:translateY(-1px); }
+
+.btn-ghost {
+  background:transparent; color:var(--txt2);
+  border:1px solid var(--border);
+}
+
+.btn-ghost:hover { border-color:rgba(0,229,255,.15); color:var(--cyan); }
+
+.btn-sm { padding:.4rem .8rem; font-size:.75rem; }
+
+/* =========== SCENARIO DETAIL MODAL =========== */
+.modal-overlay {
+  position:fixed; inset:0; z-index:500;
+  background:rgba(0,0,0,.7); backdrop-filter:blur(6px);
+  display:none; align-items:center; justify-content:center;
+  padding:2rem;
+}
+
+.modal-overlay.open { display:flex; }
+
+.modal {
+  background:var(--bg-1); border:1px solid var(--border);
+  border-radius:18px; width:100%; max-width:820px;
+  max-height:90vh; overflow-y:auto;
+  animation:modalIn .3s ease;
+}
+
+@keyframes modalIn { from{opacity:0;transform:scale(.95)} to{opacity:1;transform:scale(1)} }
+
+.modal-top {
+  padding:1.5rem 2rem;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+
+.modal-close {
+  background:none; border:none; color:var(--txt3);
+  font-size:1.3rem; cursor:pointer; padding:.25rem;
+  transition:color .2s;
+}
+
+.modal-close:hover { color:var(--txt); }
+
+.modal-body { padding:2rem; }
+
+.sim-viewport {
+  aspect-ratio:16/9; border-radius:12px;
+  background: linear-gradient(135deg, #0a1628, #0d1f3c, #0a1628);
+  position:relative; overflow:hidden;
+  margin-bottom:1.5rem;
+  display:flex; align-items:center; justify-content:center;
+}
+
+.sim-grid {
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(0,229,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,.025) 1px, transparent 1px);
+  background-size:50px 50px;
+  animation:gridPan 25s linear infinite;
+}
+
+@keyframes gridPan { to { background-position:50px 50px; } }
+
+.sim-hud-top {
+  position:absolute; top:.75rem; left:1rem; right:1rem;
+  display:flex; justify-content:space-between;
+}
+
+.sim-badge {
+  font-family:var(--ff-m); font-size:.62rem; color:var(--cyan);
+  background:rgba(0,229,255,.08); border:1px solid rgba(0,229,255,.15);
+  padding:.2rem .5rem; border-radius:4px;
+  letter-spacing:.06em;
+}
+
+.sim-center {
+  position:relative; z-index:2; text-align:center;
+}
+
+.sim-center .big-icon { font-size:4.5rem; display:block; margin-bottom:.5rem; }
+.sim-center .sim-label { font-family:var(--ff-m); font-size:.75rem; color:var(--cyan); letter-spacing:.1em; }
+
+.sim-hud-bottom {
+  position:absolute; bottom:0; left:0; right:0;
+  background:rgba(4,6,12,.8); backdrop-filter:blur(10px);
+  padding:.6rem 1rem;
+  display:flex; align-items:center; gap:.75rem;
+  border-top:1px solid var(--border);
+}
+
+.sim-timer {
+  font-family:var(--ff-m); font-size:.7rem; color:var(--txt3);
+}
+
+.sim-progress {
+  flex:1; height:3px; background:rgba(255,255,255,.05);
+  border-radius:2px; overflow:hidden;
+}
+
+.sim-progress-fill {
+  height:100%; border-radius:2px;
+  background:linear-gradient(90deg, var(--cyan), var(--green));
+  transition:width .5s ease;
+}
+
+.sim-pct {
+  font-family:var(--ff-m); font-size:.7rem; color:var(--cyan);
+}
+
+.sim-steps {
+  display:grid; grid-template-columns:1fr 1fr; gap:.75rem;
+  margin-bottom:1.25rem;
+}
+
+.sim-step {
+  background:var(--bg-2); border:1px solid var(--border);
+  border-radius:10px; padding:1rem;
+  display:flex; gap:.75rem; align-items:flex-start;
+  transition:all .25s ease; cursor:pointer;
+}
+
+.sim-step:hover { border-color:rgba(0,229,255,.15); }
+
+.sim-step.completed {
+  border-color:rgba(46,255,138,.2);
+  background:rgba(46,255,138,.03);
+}
+
+.step-num {
+  width:28px; height:28px; border-radius:7px;
+  background:var(--bg-3); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--ff-m); font-size:.7rem; color:var(--txt3);
+  flex-shrink:0;
+}
+
+.sim-step.completed .step-num {
+  background:rgba(46,255,138,.1);
+  border-color:rgba(46,255,138,.2);
+  color:var(--green);
+}
+
+.step-title { font-size:.88rem; font-weight:500; margin-bottom:.2rem; }
+.step-desc { font-size:.78rem; color:var(--txt2); }
+
+.sim-actions {
+  display:flex; gap:.65rem; justify-content:flex-end;
+}
+
+/* =========== EMPLOYEES PAGE =========== */
+.table-wrap { overflow-x:auto; }
+
+.data-table {
+  width:100%; border-collapse:collapse;
+}
+
+.data-table th {
+  font-family:var(--ff-m); font-size:.62rem;
+  color:var(--txt3); text-transform:uppercase;
+  letter-spacing:.1em; text-align:left;
+  padding:.75rem 1rem; border-bottom:1px solid var(--border);
+}
+
+.data-table td {
+  padding:.7rem 1rem; font-size:.85rem;
+  border-bottom:1px solid rgba(255,255,255,.02);
+  color:var(--txt2);
+}
+
+.data-table tr:hover td { background:rgba(0,229,255,.02); }
+
+.data-table .emp-name {
+  display:flex; align-items:center; gap:.6rem;
+  color:var(--txt); font-weight:500;
+}
+
+.data-table .emp-avatar {
+  width:30px; height:30px; border-radius:7px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:.7rem; font-weight:600; flex-shrink:0;
+}
+
+.pill {
+  display:inline-block; font-family:var(--ff-m);
+  font-size:.62rem; padding:.15rem .5rem;
+  border-radius:100px; letter-spacing:.04em;
+  font-weight:500;
+}
+
+.pill-complete { background:rgba(46,255,138,.1); color:var(--green); }
+.pill-progress { background:rgba(0,229,255,.1); color:var(--cyan); }
+.pill-pending { background:rgba(255,210,63,.1); color:var(--yellow); }
+.pill-overdue { background:rgba(255,61,90,.1); color:var(--red); }
+
+.score-bar-wrap {
+  display:flex; align-items:center; gap:.5rem;
+}
+
+.score-bar {
+  width:60px; height:4px; background:rgba(255,255,255,.05);
+  border-radius:2px; overflow:hidden;
+}
+
+.score-bar-fill {
+  height:100%; border-radius:2px;
+  background:var(--cyan);
+  transition:width .5s ease;
+}
+
+/* filter pills */
+.filter-bar {
+  display:flex; align-items:center; gap:.5rem;
+  margin-bottom:1.25rem; flex-wrap:wrap;
+}
+
+.filter-pill {
+  font-family:var(--ff-m); font-size:.7rem;
+  padding:.35rem .75rem; border-radius:6px;
+  border:1px solid var(--border);
+  background:transparent; color:var(--txt2);
+  cursor:pointer; transition:all .2s;
+}
+
+.filter-pill:hover { border-color:rgba(0,229,255,.15); color:var(--txt); }
+
+.filter-pill.active {
+  background:var(--cyan-glow);
+  border-color:rgba(0,229,255,.2);
+  color:var(--cyan);
+}
+
+/* =========== SETTINGS PAGE =========== */
+.settings-grid {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:1.25rem;
+}
+
+.setting-group { margin-bottom:1.25rem; }
+
+.setting-label {
+  font-size:.85rem; font-weight:500; margin-bottom:.35rem;
+}
+
+.setting-help {
+  font-size:.78rem; color:var(--txt3); margin-bottom:.5rem;
+}
+
+.setting-input {
+  width:100%; padding:.6rem .85rem;
+  background:var(--bg-3); border:1px solid var(--border);
+  border-radius:8px; color:var(--txt);
+  font-family:var(--ff-b); font-size:.88rem;
+  outline:none; transition:border-color .2s;
+}
+
+.setting-input:focus { border-color:rgba(0,229,255,.3); }
+
+select.setting-input {
+  appearance:none;
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%234a5a74' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position: right .85rem center;
+  padding-right:2.5rem;
+}
+
+.toggle-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:.75rem 0; border-bottom:1px solid rgba(255,255,255,.02);
+}
+
+.toggle-info .t-title { font-size:.88rem; font-weight:500; }
+.toggle-info .t-desc { font-size:.76rem; color:var(--txt3); }
+
+.toggle {
+  width:42px; height:24px; border-radius:12px;
+  background:var(--bg-3); border:1px solid var(--border);
+  cursor:pointer; position:relative;
+  transition:all .25s ease;
+}
+
+.toggle.on {
+  background:rgba(0,229,255,.15);
+  border-color:rgba(0,229,255,.3);
+}
+
+.toggle::after {
+  content:'';
+  position:absolute; top:3px; left:3px;
+  width:16px; height:16px; border-radius:50%;
+  background:var(--txt3);
+  transition:all .25s ease;
+}
+
+.toggle.on::after {
+  left:calc(100% - 19px);
+  background:var(--cyan);
+}
+
+/* =========== REPORTS PAGE =========== */
+.report-card {
+  background:var(--bg-2); border:1px solid var(--border);
+  border-radius:var(--radius); padding:1.25rem;
+  display:flex; align-items:center; gap:1rem;
+  margin-bottom:.75rem; cursor:pointer;
+  transition:all .2s ease;
+}
+
+.report-card:hover {
+  border-color:rgba(0,229,255,.12);
+  transform:translateX(3px);
+}
+
+.report-icon {
+  width:44px; height:44px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.3rem; flex-shrink:0;
+}
+
+.ri-1 { background:rgba(0,229,255,.08); }
+.ri-2 { background:rgba(46,255,138,.08); }
+.ri-3 { background:rgba(255,109,46,.08); }
+.ri-4 { background:rgba(255,210,63,.08); }
+
+.report-info { flex:1; }
+.report-info .r-title { font-size:.95rem; font-weight:600; margin-bottom:.15rem; }
+.report-info .r-desc { font-size:.8rem; color:var(--txt2); }
+.report-meta {
+  font-family:var(--ff-m); font-size:.62rem; color:var(--txt3);
+  display:flex; flex-direction:column; align-items:flex-end; gap:.2rem;
+}
+
+/* =========== QUIZ / ASSESSMENT PAGE =========== */
+.quiz-container { max-width:680px; }
+
+.quiz-progress-bar {
+  width:100%; height:4px; background:var(--bg-3);
+  border-radius:2px; margin-bottom:1.5rem; overflow:hidden;
+}
+
+.quiz-progress-fill {
+  height:100%; border-radius:2px;
+  background:linear-gradient(90deg, var(--cyan), var(--green));
+  transition:width .4s ease;
+}
+
+.quiz-counter {
+  font-family:var(--ff-m); font-size:.7rem; color:var(--txt3);
+  margin-bottom:.75rem;
+}
+
+.quiz-question {
+  font-size:1.25rem; font-weight:600; margin-bottom:1.5rem;
+  line-height:1.45;
+}
+
+.quiz-options { display:flex; flex-direction:column; gap:.65rem; }
+
+.quiz-opt {
+  background:var(--bg-2); border:1px solid var(--border);
+  border-radius:10px; padding:1rem 1.25rem;
+  cursor:pointer; transition:all .25s ease;
+  display:flex; align-items:center; gap:.75rem;
+  font-size:.92rem;
+}
+
+.quiz-opt:hover {
+  border-color:rgba(0,229,255,.18);
+  background:rgba(0,229,255,.03);
+}
+
+.quiz-opt.selected {
+  border-color:var(--cyan);
+  background:var(--cyan-glow);
+}
+
+.quiz-opt.correct {
+  border-color:var(--green);
+  background:rgba(46,255,138,.06);
+}
+
+.quiz-opt.wrong {
+  border-color:var(--red);
+  background:rgba(255,61,90,.06);
+}
+
+.quiz-opt .opt-letter {
+  width:28px; height:28px; border-radius:7px;
+  background:var(--bg-3); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--ff-m); font-size:.7rem; color:var(--txt3);
+  flex-shrink:0;
+  transition:all .25s ease;
+}
+
+.quiz-opt.selected .opt-letter {
+  background:var(--cyan); color:var(--bg-0); border-color:var(--cyan);
+}
+
+.quiz-opt.correct .opt-letter {
+  background:var(--green); color:var(--bg-0); border-color:var(--green);
+}
+
+.quiz-opt.wrong .opt-letter {
+  background:var(--red); color:var(--bg-0); border-color:var(--red);
+}
+
+.quiz-nav {
+  display:flex; justify-content:space-between;
+  margin-top:1.5rem;
+}
+
+.quiz-result {
+  text-align:center; padding:2rem 0;
+}
+
+.quiz-result .result-score {
+  font-family:var(--ff-m); font-size:4rem; font-weight:500;
+  color:var(--cyan); margin-bottom:.25rem;
+}
+
+.quiz-result .result-label {
+  font-size:1.1rem; color:var(--txt2); margin-bottom:.25rem;
+}
+
+.quiz-result .result-grade {
+  font-family:var(--ff-m); font-size:.85rem; margin-bottom:1.5rem;
+  padding:.35rem 1rem; border-radius:6px; display:inline-block;
+}
+
+.grade-pass { background:rgba(46,255,138,.1); color:var(--green); }
+.grade-fail { background:rgba(255,61,90,.1); color:var(--red); }
+
+/* =========== TOAST / NOTIFICATIONS =========== */
+.toast-container {
+  position:fixed; bottom:1.5rem; right:1.5rem; z-index:600;
+  display:flex; flex-direction:column; gap:.5rem;
+}
+
+.toast {
+  background:var(--bg-2); border:1px solid var(--border);
+  border-radius:10px; padding:.85rem 1.25rem;
+  display:flex; align-items:center; gap:.65rem;
+  font-size:.85rem; box-shadow:0 8px 30px rgba(0,0,0,.3);
+  animation:toastIn .3s ease;
+  min-width:260px;
+}
+
+.toast.t-success { border-left:3px solid var(--green); }
+.toast.t-info { border-left:3px solid var(--cyan); }
+.toast.t-warn { border-left:3px solid var(--yellow); }
+
+@keyframes toastIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+
+/* =========== RESPONSIVE =========== */
+@media(max-width:1100px) {
+  .stats-row { grid-template-columns:repeat(2,1fr); }
+  .grid-23, .grid-32 { grid-template-columns:1fr; }
+  .settings-grid { grid-template-columns:1fr; }
+}
+
+@media(max-width:768px) {
+  .sidebar { transform:translateX(-100%); }
+  .sidebar.open { transform:translateX(0); }
+  .main { margin-left:0; }
+  .burger { display:block; }
+  .stats-row { grid-template-columns:1fr 1fr; }
+  .grid-2, .grid-3 { grid-template-columns:1fr; }
+  .sim-steps { grid-template-columns:1fr; }
+  .search-box { display:none; }
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="icon-box">⬡</div>
+    <span class="brand-text">SafeVR</span>
+    <span class="brand-tag">Pro</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <div class="nav-item active" data-page="dashboard">
+      <span class="ni-icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" data-page="scenarios">
+      <span class="ni-icon">🎮</span> Scenarios
+      <span class="ni-badge">3</span>
+    </div>
+    <div class="nav-item" data-page="employees">
+      <span class="ni-icon">👥</span> Employees
+    </div>
+    <div class="nav-item" data-page="quiz">
+      <span class="ni-icon">✅</span> Assessment
+    </div>
+    <div class="nav-section-label">System</div>
+    <div class="nav-item" data-page="reports">
+      <span class="ni-icon">📄</span> Reports
+    </div>
+    <div class="nav-item" data-page="settings">
+      <span class="ni-icon">⚙️</span> Settings
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="avatar">MR</div>
+    <div class="user-info">
+      <div class="u-name">Maria R.</div>
+      <div class="u-role">Safety Manager</div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="burger" id="burgerBtn">☰</button>
+      <div class="breadcrumb">SafeVR / <span id="breadcrumbPage">Dashboard</span></div>
+    </div>
+    <div class="topbar-right">
+      <div class="search-box">
+        <span class="s-icon">🔍</span>
+        <input type="text" placeholder="Search..." id="globalSearch">
+      </div>
+      <button class="icon-btn" id="notifBtn">
+        🔔
+        <span class="notif-dot"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ======== DASHBOARD PAGE ======== -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <div class="ph-eyebrow">Overview</div>
+      <h1 class="page-title">Training Dashboard</h1>
+      <p class="page-desc">Real-time overview of employee safety training progress across all departments.</p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card sc-cyan">
+        <div class="stat-label">Enrolled Employees</div>
+        <div class="stat-value v-cyan" id="statEnrolled">100</div>
+        <div class="stat-sub">Across 5 departments</div>
+      </div>
+      <div class="stat-card sc-green">
+        <div class="stat-label">Completion Rate</div>
+        <div class="stat-value v-green" id="statCompletion">78%</div>
+        <div class="stat-sub">+12% from last month</div>
+      </div>
+      <div class="stat-card sc-orange">
+        <div class="stat-label">Avg. Score</div>
+        <div class="stat-value v-orange" id="statScore">86.4</div>
+        <div class="stat-sub">Out of 100 points</div>
+      </div>
+      <div class="stat-card sc-yellow">
+        <div class="stat-label">Active Scenarios</div>
+        <div class="stat-value v-yellow">3</div>
+        <div class="stat-sub">2 more in development</div>
+      </div>
+    </div>
+
+    <div class="grid-23" style="margin-bottom:1.25rem;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📈 Weekly Completions</div>
+          <button class="btn btn-ghost btn-sm" onclick="refreshChart()">Refresh</button>
+        </div>
+        <div class="card-body">
+          <div class="chart-area" id="barChart"></div>
+          <div class="chart-labels">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span>
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🎯 Scenario Breakdown</div>
+        </div>
+        <div class="card-body">
+          <div class="donut-wrap">
+            <svg class="donut-svg" viewBox="0 0 42 42">
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--bg-3)" stroke-width="3.5"/>
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--cyan)" stroke-width="3.5"
+                stroke-dasharray="38 62" stroke-dashoffset="25" stroke-linecap="round"/>
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--orange)" stroke-width="3.5"
+                stroke-dasharray="28 72" stroke-dashoffset="87" stroke-linecap="round"/>
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--green)" stroke-width="3.5"
+                stroke-dasharray="34 66" stroke-dashoffset="59" stroke-linecap="round"/>
+            </svg>
+            <div class="donut-legend">
+              <div class="legend-item"><span class="legend-dot" style="background:var(--cyan)"></span> Equipment (38%)</div>
+              <div class="legend-item"><span class="legend-dot" style="background:var(--orange)"></span> Fire Safety (28%)</div>
+              <div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span> Chemical Spill (34%)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">⚡ Recent Activity</div>
+      </div>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table class="data-table" id="activityTable">
+            <thead>
+              <tr><th>Employee</th><th>Action</th><th>Module</th><th>Score</th><th>Time</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== SCENARIOS PAGE ======== -->
+  <div class="page" id="page-scenarios">
+    <div class="page-header">
+      <div class="ph-eyebrow">VR Content</div>
+      <h1 class="page-title">Training Scenarios</h1>
+      <p class="page-desc">Immersive, interactive safety environments designed for real-world hazard response training.</p>
+    </div>
+    <div class="scenario-grid" id="scenarioGrid"></div>
+  </div>
+
+  <!-- ======== EMPLOYEES PAGE ======== -->
+  <div class="page" id="page-employees">
+    <div class="page-header">
+      <div class="ph-eyebrow">Workforce</div>
+      <h1 class="page-title">Employee Progress</h1>
+      <p class="page-desc">Track individual training completion, scores, and certification status.</p>
+    </div>
+    <div class="filter-bar" id="filterBar">
+      <span style="font-size:.78rem;color:var(--txt3);margin-right:.25rem;">Filter:</span>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <div class="table-wrap">
+          <table class="data-table" id="employeeTable">
+            <thead>
+              <tr><th>Employee</th><th>Department</th><th>Module</th><th>Progress</th><th>Score</th><th>Status</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== QUIZ PAGE ======== -->
+  <div class="page" id="page-quiz">
+    <div class="page-header">
+      <div class="ph-eyebrow">Assessment</div>
+      <h1 class="page-title">Safety Knowledge Check</h1>
+      <p class="page-desc">Test your understanding of workplace safety protocols and emergency procedures.</p>
+    </div>
+    <div class="quiz-container" id="quizContainer"></div>
+  </div>
+
+  <!-- ======== REPORTS PAGE ======== -->
+  <div class="page" id="page-reports">
+    <div class="page-header">
+      <div class="ph-eyebrow">Analytics</div>
+      <h1 class="page-title">Reports & Analytics</h1>
+      <p class="page-desc">Generate and export training compliance reports for audits and reviews.</p>
+    </div>
+    <div id="reportsList"></div>
+  </div>
+
+  <!-- ======== SETTINGS PAGE ======== -->
+  <div class="page" id="page-settings">
+    <div class="page-header">
+      <div class="ph-eyebrow">Configuration</div>
+      <h1 class="page-title">System Settings</h1>
+      <p class="page-desc">Configure training parameters, notification preferences, and integration settings.</p>
+    </div>
+    <div class="settings-grid">
+      <div class="card">
+        <div class="card-header"><div class="card-title">🏢 Organization</div></div>
+        <div class="card-body">
+          <div class="setting-group">
+            <div class="setting-label">Company Name</div>
+            <div class="setting-help">Displayed across the platform and reports</div>
+            <input class="setting-input" type="text" value="Apex Manufacturing Co." id="setCompany">
+          </div>
+          <div class="setting-group">
+            <div class="setting-label">Industry</div>
+            <div class="setting-help">Determines default scenario templates</div>
+            <select class="setting-input" id="setIndustry">
+              <option selected>Manufacturing</option>
+              <option>Construction</option>
+              <option>Oil & Gas</option>
+              <option>Healthcare</option>
+              <option>Office / Corporate</option>
+              <option>Logistics & Warehousing</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <div class="setting-label">Total Employees</div>
+            <input class="setting-input" type="number" value="100" id="setEmployees">
+          </div>
+          <div class="setting-group">
+            <div class="setting-label">Departments</div>
+            <input class="setting-input" type="text" value="Assembly, Welding, Packaging, QA, Maintenance" id="setDepartments">
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">🔔 Notifications</div></div>
+        <div class="card-body">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="t-title">Email Notifications</div>
+              <div class="t-desc">Send reminders for incomplete training</div>
+            </div>
+            <div class="toggle on" data-toggle="emailNotif"></div>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="t-title">Completion Alerts</div>
+              <div class="t-desc">Notify managers when employees complete modules</div>
+            </div>
+            <div class="toggle on" data-toggle="completionAlerts"></div>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="t-title">Weekly Digest</div>
+              <div class="t-desc">Summary of training activity every Monday</div>
+            </div>
+            <div class="toggle" data-toggle="weeklyDigest"></div>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="t-title">Overdue Reminders</div>
+              <div class="t-desc">Alert when training deadlines are missed</div>
+            </div>
+            <div class="toggle on" data-toggle="overdueReminders"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">🔗 LMS Integration</div></div>
+        <div class="card-body">
+          <div class="setting-group">
+            <div class="setting-label">LMS Platform</div>
+            <select class="setting-input" id="setLms">
+              <option selected>EmployeeProgressPlus</option>
+              <option>SAP SuccessFactors</option>
+              <option>Workday Learning</option>
+              <option>Cornerstone OnDemand</option>
+              <option>Custom / API</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <div class="setting-label">API Endpoint</div>
+            <input class="setting-input" type="text" value="https://api.employeeprogressplus.com/v2" id="setApi">
+          </div>
+          <div class="setting-group">
+            <div class="setting-label">API Key</div>
+            <input class="setting-input" type="password" value="sk-xxxxxxxxxxxxxxxx" id="setApiKey">
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="testConnection()">Test Connection</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">🎚️ Training Parameters</div></div>
+        <div class="card-body">
+          <div class="setting-group">
+            <div class="setting-label">Default Difficulty</div>
+            <select class="setting-input" id="setDifficulty">
+              <option>Beginner</option>
+              <option selected>Intermediate</option>
+              <option>Advanced</option>
+              <option>Expert</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <div class="setting-label">Passing Score (%)</div>
+            <input class="setting-input" type="number" value="70" id="setPassScore">
+          </div>
+          <div class="setting-group">
+            <div class="setting-label">Max Retake Attempts</div>
+            <input class="setting-input" type="number" value="3" id="setRetakes">
+          </div>
+          <div class="setting-group">
+            <div class="setting-label">Session Time Limit (min)</div>
+            <input class="setting-input" type="number" value="30" id="setTimeLimit">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:1.25rem;display:flex;gap:.65rem;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="resetSettings()">Reset to Defaults</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCENARIO MODAL -->
+<div class="modal-overlay" id="scenarioModal">
+  <div class="modal">
+    <div class="modal-top">
+      <div class="card-title" id="modalTitle">Scenario</div>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* ==========================
+   APPLICATION STATE
+   ========================== */
+const APP = {
+  currentPage: 'dashboard',
+  quizState: { current: 0, answers: [], finished: false },
+  settings: {},
+};
+
+/* ==========================
+   DUMMY DATA
+   ========================== */
+const SCENARIOS = [
+  {
+    id: 'equip',
+    name: 'Equipment Malfunction Response',
+    icon: '⚙️',
+    risk: 'high',
+    riskLabel: 'High Risk',
+    bg: 'linear-gradient(135deg, #0b1a30 0%, #122848 50%, #0b1a30 100%)',
+    desc: 'Practice emergency shutdown procedures when heavy machinery malfunctions. Identify warning signs, isolate power sources, and safely evacuate the affected zone.',
+    duration: '18 min',
+    difficulty: 'Intermediate',
+    steps: [
+      { title: 'Identify Warning Signs', desc: 'Listen for abnormal sounds, check for sparks or unusual vibrations.' },
+      { title: 'Alert Co-workers', desc: 'Verbally warn nearby personnel and signal the emergency.' },
+      { title: 'Emergency Shutdown', desc: 'Locate and engage the emergency stop button on the machine.' },
+      { title: 'Isolate Power Source', desc: 'Apply lockout/tagout procedure to prevent restart.' },
+      { title: 'Evacuate Zone', desc: 'Guide all personnel out of the hazard radius safely.' },
+      { title: 'Report Incident', desc: 'Use the radio to notify the supervisor and safety team.' },
+    ]
+  },
+  {
+    id: 'fire',
+    name: 'Fire Safety & Evacuation',
+    icon: '🔥',
+    risk: 'critical',
+    riskLabel: 'Critical',
+    bg: 'linear-gradient(135deg, #1a0a0a 0%, #2d1111 50%, #1a0a0a 100%)',
+    desc: 'Navigate a simulated fire outbreak on the factory floor. Locate fire extinguishers, activate alarms, follow evacuation routes, and account for all personnel.',
+    duration: '22 min',
+    difficulty: 'Advanced',
+    steps: [
+      { title: 'Detect Fire', desc: 'Identify the source and type of fire (electrical, chemical, structural).' },
+      { title: 'Activate Fire Alarm', desc: 'Pull the nearest fire alarm pull station.' },
+      { title: 'Use Fire Extinguisher', desc: 'Apply the PASS technique: Pull, Aim, Squeeze, Sweep.' },
+      { title: 'Begin Evacuation', desc: 'Guide personnel to the nearest marked exit route.' },
+      { title: 'Assembly Point', desc: 'Reach the designated assembly point and perform head count.' },
+      { title: 'Emergency Services', desc: 'Confirm fire brigade has been contacted; brief arriving responders.' },
+    ]
+  },
+  {
+    id: 'chem',
+    name: 'Chemical Spill Containment',
+    icon: '☣️',
+    risk: 'medium',
+    riskLabel: 'Medium Risk',
+    bg: 'linear-gradient(135deg, #0a1a0d 0%, #112d18 50%, #0a1a0d 100%)',
+    desc: 'Respond to a chemical spill in the storage area. Don appropriate PPE, contain the spill using correct materials, and follow decontamination protocols.',
+    duration: '15 min',
+    difficulty: 'Intermediate',
+    steps: [
+      { title: 'Identify the Chemical', desc: 'Read the SDS label and identify the substance and hazards.' },
+      { title: 'Don PPE', desc: 'Select and wear appropriate gloves, goggles, respirator, and suit.' },
+      { title: 'Contain the Spill', desc: 'Use absorbent barriers and booms to prevent spreading.' },
+      { title: 'Ventilate Area', desc: 'Open ventilation systems or set up portable fans.' },
+      { title: 'Decontaminate', desc: 'Clean the affected area with the proper neutralizing agent.' },
+      { title: 'Dispose & Document', desc: 'Place waste in labeled hazardous containers and file report.' },
+    ]
+  }
+];
+
+const QUIZ_QUESTIONS = [
+  {
+    q: 'What is the correct order of actions when discovering a fire in the workplace?',
+    opts: [
+      'Run out of the building immediately',
+      'Activate alarm, attempt to fight fire if safe, evacuate if needed',
+      'Call your supervisor first, then wait for instructions',
+      'Try to put out the fire with water regardless of the type'
+    ],
+    correct: 1
+  },
+  {
+    q: 'What does the acronym PASS stand for in fire extinguisher operation?',
+    opts: [
+      'Push, Aim, Spray, Stop',
+      'Pull, Aim, Squeeze, Sweep',
+      'Pull, Activate, Spray, Secure',
+      'Point, Aim, Squeeze, Sweep'
+    ],
+    correct: 1
+  },
+  {
+    q: 'Before responding to a chemical spill, what should you consult first?',
+    opts: [
+      'Your supervisor\'s verbal instructions',
+      'The Safety Data Sheet (SDS) for the chemical',
+      'An internet search for the chemical name',
+      'The label on the nearest cleaning product'
+    ],
+    correct: 1
+  },
+  {
+    q: 'What is the primary purpose of lockout/tagout (LOTO) procedures?',
+    opts: [
+      'To prevent unauthorized access to the building',
+      'To ensure machinery is properly de-energized before maintenance',
+      'To track employee attendance at training sessions',
+      'To secure chemical storage areas after hours'
+    ],
+    correct: 1
+  },
+  {
+    q: 'When should an employee report a safety hazard they observe?',
+    opts: [
+      'Only if someone is injured',
+      'During the next quarterly review',
+      'Immediately upon identification',
+      'Only if it\'s in their job description'
+    ],
+    correct: 2
+  },
+  {
+    q: 'During an evacuation, you notice a colleague has not exited the building. What should you do?',
+    opts: [
+      'Go back inside to search for them',
+      'Inform the assembly point coordinator or emergency responders',
+      'Assume they took a different exit',
+      'Wait outside and hope they come out'
+    ],
+    correct: 1
+  },
+  {
+    q: 'Which type of fire extinguisher should be used on an electrical fire?',
+    opts: [
+      'Water (Class A)',
+      'Foam (Class A/B)',
+      'CO₂ or Dry Chemical (Class C)',
+      'Wet Chemical (Class K)'
+    ],
+    correct: 2
+  },
+  {
+    q: 'What is the minimum safe distance to maintain from an active chemical spill before PPE is donned?',
+    opts: [
+      '1 meter',
+      '3 meters',
+      'At least 5 meters or until the substance is identified',
+      'Distance doesn\'t matter if you hold your breath'
+    ],
+    correct: 2
+  }
+];
+
+const EMPLOYEES = [
+  { name:'Maria Santos', dept:'Assembly', initials:'MS', bg:'#1a3050', module:'Equipment Malfunction', progress:100, score:94, status:'complete' },
+  { name:'James Chen', dept:'Welding', initials:'JC', bg:'#2a1a40', module:'Fire Safety & Evacuation', progress:100, score:87, status:'complete' },
+  { name:'Aisha Patel', dept:'Packaging', initials:'AP', bg:'#1a4030', module:'Chemical Spill Response', progress:62, score:null, status:'progress' },
+  { name:'Tom Eriksson', dept:'Assembly', initials:'TE', bg:'#3a2a10', module:'Equipment Malfunction', progress:0, score:null, status:'pending' },
+  { name:'Lena Kovac', dept:'QA', initials:'LK', bg:'#1a3050', module:'Fire Safety & Evacuation', progress:100, score:91, status:'complete' },
+  { name:'Raj Gupta', dept:'Maintenance', initials:'RG', bg:'#2a1a40', module:'Equipment Malfunction', progress:100, score:88, status:'complete' },
+  { name:'Sarah Kim', dept:'Welding', initials:'SK', bg:'#1a4030', module:'Chemical Spill Response', progress:45, score:null, status:'progress' },
+  { name:'Carlos Rivera', dept:'Assembly', initials:'CR', bg:'#3a2a10', module:'Fire Safety & Evacuation', progress:100, score:79, status:'complete' },
+  { name:'Nina Andersen', dept:'QA', initials:'NA', bg:'#1a3050', module:'Equipment Malfunction', progress:20, score:null, status:'progress' },
+  { name:'David Obi', dept:'Packaging', initials:'DO', bg:'#2a1a40', module:'Chemical Spill Response', progress:0, score:null, status:'overdue' },
+  { name:'Hana Yamamoto', dept:'Maintenance', initials:'HY', bg:'#1a4030', module:'Fire Safety & Evacuation', progress:100, score:95, status:'complete' },
+  { name:'Lucas Berg', dept:'Assembly', initials:'LB', bg:'#3a2a10', module:'Equipment Malfunction', progress:80, score:null, status:'progress' },
+];
+
+const ACTIVITIES = [
+  { name:'Maria Santos', action:'Completed', module:'Equipment Malfunction', score:94, time:'2 min ago' },
+  { name:'James Chen', action:'Completed', module:'Fire Safety', score:87, time:'18 min ago' },
+  { name:'Aisha Patel', action:'Started', module:'Chemical Spill', score:'—', time:'42 min ago' },
+  { name:'Raj Gupta', action:'Completed', module:'Equipment Malfunction', score:88, time:'1 hr ago' },
+  { name:'Lena Kovac', action:'Completed', module:'Fire Safety', score:91, time:'2 hr ago' },
+  { name:'Carlos Rivera', action:'Retaking', module:'Fire Safety', score:'—', time:'3 hr ago' },
+];
+
+const DEPARTMENTS = ['All', 'Assembly', 'Welding', 'Packaging', 'QA', 'Maintenance'];
+
+const REPORTS = [
+  { icon:'📊', cls:'ri-1', title:'Monthly Compliance Report', desc:'Training completion rates and scores for the current month', date:'Generated: Dec 2024', size:'2.4 MB' },
+  { icon:'📋', cls:'ri-2', title:'Department Performance Analysis', desc:'Comparative analysis of safety training across all departments', date:'Generated: Dec 2024', size:'1.8 MB' },
+  { icon:'⚠️', cls:'ri-3', title:'Incident Simulation Report', desc:'Summary of all emergency response simulation results and trends', date:'Generated: Nov 2024', size:'3.1 MB' },
+  { icon:'🏆', cls:'ri-4', title:'Certification Status Overview', desc:'Employee certification tracking with renewal dates and deadlines', date:'Generated: Dec 2024', size:'1.2 MB' },
+];
+
+/* ==========================
+   NAVIGATION
+   ========================== */
+function navigateTo(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const page = document.getElementById('page-' + pageId);
+  const navItem = document.querySelector(`.nav-item[data-page="${pageId}"]`);
+
+  if (page) { page.classList.add('active'); }
+  if (navItem) { navItem.classList.add('active'); }
+
+  document.getElementById('breadcrumbPage').textContent =
+    pageId.charAt(0).toUpperCase() + pageId.slice(1);
+
+  APP.currentPage = pageId;
+
+  // Close mobile sidebar
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    navigateTo(item.dataset.page);
+  });
+});
+
+/* ==========================
+   MOBILE BURGER
+   ========================== */
+document.getElementById('burgerBtn').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('open');
+});
+
+/* ==========================
+   TOAST SYSTEM
+   ========================== */
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  const icons = { success: '✅', info: 'ℹ️', warn: '⚠️' };
+  toast.className = `toast t-${type}`;
+  toast.innerHTML = `<span>${icons[type] || 'ℹ️'}</span> ${message}`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(20px)';
+    toast.style.transition = 'all .3s ease';
+    setTimeout(() => toast.remove(), 300);
+  }, 3500);
+}
+
+/* ==========================
+   DASHBOARD - BAR CHART
+   ========================== */
+function renderBarChart() {
+  const data = [35, 48, 52, 61, 58, 72, 80, 75, 88, 92];
+  const container = document.getElementById('barChart');
+  container.innerHTML = '';
+  data.forEach((val, i) => {
+    const bar = document.createElement('div');
+    bar.className = 'chart-bar';
+    bar.style.height = '0%';
+    bar.innerHTML = `<span class="bar-tip">${val} completed</span>`;
+    container.appendChild(bar);
+    setTimeout(() => { bar.style.height = val + '%'; }, 100 + i * 60);
+  });
+}
+
+function refreshChart() {
+  renderBarChart();
+  showToast('Chart data refreshed', 'info');
+}
+
+/* ==========================
+   DASHBOARD - ACTIVITY TABLE
+   ========================== */
+function renderActivityTable() {
+  const tbody = document.querySelector('#activityTable tbody');
+  tbody.innerHTML = ACTIVITIES.map(a => `
+    <tr>
+      <td style="color:var(--txt);font-weight:500;">${a.name}</td>
+      <td>${a.action}</td>
+      <td>${a.module}</td>
+      <td style="font-family:var(--ff-m);color:${a.score !== '—' ? 'var(--cyan)' : 'var(--txt3)'}">${a.score}</td>
+      <td style="font-family:var(--ff-m);font-size:.78rem;">${a.time}</td>
+    </tr>
+  `).join('');
+}
+
+/* ==========================
+   SCENARIOS
+   ========================== */
+function renderScenarios() {
+  const grid = document.getElementById('scenarioGrid');
+  grid.innerHTML = SCENARIOS.map(s => `
+    <div class="scenario-card" onclick="openScenario('${s.id}')">
+      <div class="sc-visual" style="background:${s.bg}">
+        <span class="sc-risk r-${s.risk}">${s.riskLabel}</span>
+        <span class="sc-icon">${s.icon}</span>
+      </div>
+      <div class="sc-content">
+        <div class="sc-name">${s.name}</div>
+        <div class="sc-desc">${s.desc}</div>
+        <div class="sc-meta">
+          <span class="sc-meta-item">⏱ ${s.duration}</span>
+          <span class="sc-meta-item">📶 ${s.difficulty}</span>
+          <span class="sc-meta-item">📝 ${s.steps.length} steps</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openScenario(id) {
+  const s = SCENARIOS.find(x => x.id === id);
+  if (!s) return;
+
+  document.getElementById('modalTitle').innerHTML = `${s.icon} ${s.name}`;
+
+  let completedSteps = 0;
+  const progressPct = Math.round((completedSteps / s.steps.length) * 100);
+
+  const stepsHTML = s.steps.map((step, i) => `
+    <div class="sim-step" id="step-${i}" onclick="toggleStep('${id}', ${i})">
+      <div class="step-num">${i + 1}</div>
+      <div>
+        <div class="step-title">${step.title}</div>
+        <div class="step-desc">${step.desc}</div>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('modalBody').innerHTML = `
+    <div class="sim-viewport" style="background:${s.bg}">
+      <div class="sim-grid"></div>
+      <div class="sim-hud-top">
+        <span class="sim-badge">VR Simulation Active</span>
+        <span class="sim-badge">${s.riskLabel}</span>
+      </div>
+      <div class="sim-center">
+        <span class="big-icon">${s.icon}</span>
+        <span class="sim-label">${s.name.toUpperCase()}</span>
+      </div>
+      <div class="sim-hud-bottom">
+        <span class="sim-timer">00:00</span>
+        <div class="sim-progress"><div class="sim-progress-fill" id="simProgressFill" style="width:0%"></div></div>
+        <span class="sim-pct" id="simPct">0%</span>
+      </div>
+    </div>
+    <div class="sim-steps" id="simSteps">${stepsHTML}</div>
+    <div class="sim-actions">
+      <button class="btn btn-ghost" onclick="resetScenario('${id}')">Reset Progress</button>
+      <button class="btn btn-primary" onclick="completeScenario('${id}')">Complete Scenario</button>
+    </div>
+  `;
+
+  document.getElementById('scenarioModal').classList.add('open');
+  document.getElementById('scenarioModal').dataset.scenarioId = id;
+}
+
+function toggleStep(scenarioId, stepIndex) {
+  const step = document.getElementById('step-' + stepIndex);
+  step.classList.toggle('completed');
+
+  const allSteps = document.querySelectorAll('#simSteps .sim-step');
+  let completed = 0;
+  allSteps.forEach(s => { if (s.classList.contains('completed')) completed++; });
+
+  const pct = Math.round((completed / allSteps.length) * 100);
+  document.getElementById('simProgressFill').style.width = pct + '%';
+  document.getElementById('simPct').textContent = pct + '%';
+}
+
+function resetScenario(id) {
+  document.querySelectorAll('#simSteps .sim-step').forEach(s => s.classList.remove('completed'));
+  document.getElementById('simProgressFill').style.width = '0%';
+  document.getElementById('simPct').textContent = '0%';
+  showToast('Scenario progress reset', 'info');
+}
+
+function completeScenario(id) {
+  const s = SCENARIOS.find(x => x.id === id);
+  document.getElementById('scenarioModal').classList.remove('open');
+  showToast(`${s.name} completed! Score recorded.`, 'success');
+}
+
+document.getElementById('modalClose').addEventListener('click', () => {
+  document.getElementById('scenarioModal').classList.remove('open');
+});
+
+document.getElementById('scenarioModal').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('scenarioModal')) {
+    document.getElementById('scenarioModal').classList.remove('open');
+  }
+});
+
+/* ==========================
+   EMPLOYEES TABLE
+   ========================== */
+let activeFilter = 'All';
+
+function renderFilters() {
+  const bar = document.getElementById('filterBar');
+  bar.innerHTML = '<span style="font-size:.78rem;color:var(--txt3);margin-right:.25rem;">Filter:</span>' +
+    DEPARTMENTS.map(d => `
+      <button class="filter-pill ${d === activeFilter ? 'active' : ''}" onclick="filterDept('${d}')">${d}</button>
+    `).join('');
+}
+
+function filterDept(dept) {
+  activeFilter = dept;
+  renderFilters();
+  renderEmployeeTable();
+}
+
+function renderEmployeeTable() {
+  const tbody = document.querySelector('#employeeTable tbody');
+  const filtered = activeFilter === 'All'
+    ? EMPLOYEES
+    : EMPLOYEES.filter(e => e.dept === activeFilter);
+
+  tbody.innerHTML = filtered.map(e => `
+    <tr>
+      <td>
+        <div class="emp-name">
+          <span class="emp-avatar" style="background:${e.bg};color:var(--cyan);">${e.initials}</span>
+          ${e.name}
+        </div>
+      </td>
+      <td>${e.dept}</td>
+      <td>${e.module}</td>
+      <td>
+        <div class="score-bar-wrap">
+          <div class="score-bar"><div class="score-bar-fill" style="width:${e.progress}%;background:${e.progress===100?'var(--green)':e.progress>0?'var(--cyan)':'var(--txt3)'}"></div></div>
+          <span style="font-family:var(--ff-m);font-size:.72rem;">${e.progress}%</span>
+        </div>
+      </td>
+      <td style="font-family:var(--ff-m);color:${e.score?'var(--cyan)':'var(--txt3)'}">${e.score || '—'}</td>
+      <td>
+        <span class="pill pill-${e.status}">${
+          e.status === 'complete' ? 'Complete' :
+          e.status === 'progress' ? 'In Progress' :
+          e.status === 'overdue' ? 'Overdue' : 'Pending'
+        }</span>
+      </td>
+    </tr>
+  `).join('');
+}
+
+/* ==========================
+   QUIZ / ASSESSMENT
+   ========================== */
+function renderQuiz() {
+  const container = document.getElementById('quizContainer');
+
+  if (APP.quizState.finished) {
+    const correct = APP.quizState.answers.filter((a, i) => a === QUIZ_QUESTIONS[i].correct).length;
+    const pct = Math.round((correct / QUIZ_QUESTIONS.length) * 100);
+    const passed = pct >= 70;
+
+    container.innerHTML = `
+      <div class="quiz-result">
+        <div class="result-score">${pct}%</div>
+        <div class="result-label">${correct} of ${QUIZ_QUESTIONS.length} correct</div>
+        <div class="result-grade ${passed ? 'grade-pass' : 'grade-fail'}">${passed ? 'PASSED' : 'FAILED — Minimum 70%'}</div>
+        <div style="display:flex;gap:.65rem;justify-content:center;">
+          <button class="btn btn-ghost" onclick="reviewQuiz()">Review Answers</button>
+          <button class="btn btn-primary" onclick="retakeQuiz()">Retake Quiz</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (APP.quizState.current >= QUIZ_QUESTIONS.length) {
+    APP.quizState.finished = true;
+    renderQuiz();
+    return;
+  }
+
+  const qi = APP.quizState.current;
+  const q = QUIZ_QUESTIONS[qi];
+  const pct = Math.round((qi / QUIZ_QUESTIONS.length) * 100);
+  const selected = APP.quizState.answers[qi];
+
+  const letters = ['A', 'B', 'C', 'D'];
+
+  container.innerHTML = `
+    <div class="quiz-progress-bar"><div class="quiz-progress-fill" style="width:${pct}%"></div></div>
+    <div class="quiz-counter">Question ${qi + 1} of ${QUIZ_QUESTIONS.length}</div>
+    <div class="quiz-question">${q.q}</div>
+    <div class="quiz-options">
+      ${q.opts.map((opt, oi) => {
+        let cls = 'quiz-opt';
+        if (selected === oi) cls += ' selected';
+        return `<div class="${cls}" onclick="selectAnswer(${oi})">
+          <span class="opt-letter">${letters[oi]}</span>
+          <span>${opt}</span>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="quiz-nav">
+      <button class="btn btn-ghost" ${qi === 0 ? 'disabled style="opacity:.4"' : ''} onclick="quizPrev()">← Previous</button>
+      <button class="btn btn-primary" onclick="quizNext()">
+        ${qi === QUIZ_QUESTIONS.length - 1 ? 'Finish Quiz' : 'Next →'}
+      </button>
+    </div>
+  `;
+}
+
+function selectAnswer(index) {
+  APP.quizState.answers[APP.quizState.current] = index;
+  renderQuiz();
+}
+
+function quizPrev() {
+  if (APP.quizState.current > 0) {
+    APP.quizState.current--;
+    renderQuiz();
+  }
+}
+
+function quizNext() {
+  if (APP.quizState.answers[APP.quizState.current] === undefined) {
+    showToast('Please select an answer before proceeding', 'warn');
+    return;
+  }
+  APP.quizState.current++;
+  renderQuiz();
+}
+
+function reviewQuiz() {
+  APP.quizState.finished = false;
+  APP.quizState.current = 0;
+  renderQuiz();
+  showToast('Reviewing answers — correct answers highlighted', 'info');
+}
+
+function retakeQuiz() {
+  APP.quizState = { current: 0, answers: [], finished: false };
+  renderQuiz();
+  showToast('Quiz reset — good luck!', 'info');
+}
+
+/* ==========================
+   REPORTS
+   ========================== */
+function renderReports() {
+  document.getElementById('reportsList').innerHTML = REPORTS.map(r => `
+    <div class="report-card" onclick="showToast('Downloading ${r.title}...', 'info')">
+      <div class="report-icon ${r.cls}">${r.icon}</div>
+      <div class="report-info">
+        <div class="r-title">${r.title}</div>
+        <div class="r-desc">${r.desc}</div>
+      </div>
+      <div class="report-meta">
+        <span>${r.date}</span>
+        <span>${r.size}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ==========================
+   SETTINGS
+   ========================== */
+function initToggles() {
+  document.querySelectorAll('.toggle').forEach(t => {
+    t.addEventListener('click', () => {
+      t.classList.toggle('on');
+      showToast('Setting updated', 'success');
+    });
+  });
+}
+
+function saveSettings() {
+  showToast('Settings saved successfully', 'success');
+}
+
+function resetSettings() {
+  showToast('Settings reset to defaults', 'warn');
+}
+
+function testConnection() {
+  showToast('Testing connection to EmployeeProgressPlus...', 'info');
+  setTimeout(() => showToast('Connection successful! Latency: 42ms', 'success'), 1500);
+}
+
+/* ==========================
+   SEARCH
+   ========================== */
+document.getElementById('globalSearch').addEventListener('input', function() {
+  const query = this.value.toLowerCase().trim();
+  if (!query) return;
+
+  // Simple search navigation
+  if (query.includes('scenario') || query.includes('training')) {
+    navigateTo('scenarios');
+  } else if (query.includes('employee') || query.includes('progress')) {
+    navigateTo('employees');
+  } else if (query.includes('quiz') || query.includes('assessment') || query.includes('test')) {
+    navigateTo('quiz');
+  } else if (query.includes('setting') || query.includes('config')) {
+    navigateTo('settings');
+  } else if (query.includes('report') || query.includes('analytics')) {
+    navigateTo('reports');
+  } else if (query.includes('dashboard') || query.includes('overview')) {
+    navigateTo('dashboard');
+  }
+});
+
+/* ==========================
+   NOTIFICATION BUTTON
+   ========================== */
+document.getElementById('notifBtn').addEventListener('click', () => {
+  showToast('3 new notifications: 2 completions, 1 overdue training', 'info');
+  const dot = document.querySelector('.notif-dot');
+  if (dot) dot.style.display = 'none';
+});
+
+/* ==========================
+   INITIALIZATION
+   ========================== */
+function init() {
+  renderBarChart();
+  renderActivityTable();
+  renderScenarios();
+  renderFilters();
+  renderEmployeeTable();
+  renderQuiz();
+  renderReports();
+  initToggles();
+
+  // Animate stats on load
+  animateValue('statEnrolled', 0, 100, 1200);
+  animateValue('statScore', 0, 86.4, 1200, true);
+}
+
+function animateValue(id, start, end, duration, isFloat = false) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const startTime = performance.now();
+  function update(currentTime) {
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = start + (end - start) * eased;
+    if (isFloat) {
+      el.textContent = current.toFixed(1);
+    } else {
+      el.textContent = Math.round(current);
+    }
+    if (progress < 1) requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+}
+
+// Run init
+document.addEventListener('DOMContentLoaded', init);
+init();
+</script>
+</body>
+</html>
